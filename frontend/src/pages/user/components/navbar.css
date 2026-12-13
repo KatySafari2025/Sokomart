@@ -1,0 +1,142 @@
+
+/* SHARED NAVIGATION BAR (used on every shopper-facing page) */
+
+.home-navbar {
+  min-height: 88px;
+  padding: 0 var(--sk-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* One step deeper than --sk-olive so white text keeps AA contrast. */
+  background: var(--sk-olive-deep);
+  border-bottom: 1px solid #45591B;
+  position: relative;
+  z-index: 10;
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  gap: 65px;
+}
+
+.home-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sk-paper);
+  font-size: 25px;
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: -1px;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.home-logo:hover {
+  color: var(--sk-beige);
+}
+
+.logo-icon {
+  font-size: 25px;
+  line-height: 1;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 24px;
+}
+
+.nav-links a {
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+  position: relative;
+  padding: 11px 2px;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: #FFFFFF;
+}
+
+.nav-links a.active::after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  width: 100%;
+  background: var(--sk-beige);
+  border-radius: 5px;
+  bottom: 0;
+  left: 0;
+}
+
+.nav-links a:focus-visible {
+  outline: 2px solid var(--sk-paper);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 1050px) {
+  .navbar-left {
+    gap: 35px;
+  }
+
+  .nav-links {
+    gap: 19px;
+  }
+}
+
+@media (max-width: 850px) {
+  .home-navbar {
+    padding: 20px 5%;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .navbar-left {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 12px;
+    gap: 20px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding: 5px 0;
+    justify-content: flex-start;
+  }
+
+  .nav-links a {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 650px) {
+  .home-navbar {
+    padding: 18px 5%;
+    min-height: auto;
+  }
+
+  .navbar-left {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-logo {
+    font-size: 22px;
+  }
+
+  .nav-links {
+    gap: 23px;
+  }
+}

@@ -1,0 +1,50 @@
+/* Shared administrator shell additions (sidebar footer, topbar links). */
+
+.admin-logo {
+  text-decoration: none;
+  color: inherit;
+}
+
+.admin-topbar .topbar-welcome {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.admin-topbar .topbar-profile small {
+  color: var(--admin-muted);
+}
+
+.admin-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f7ef;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.admin-logout:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+a.notification-button {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}

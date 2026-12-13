@@ -1,0 +1,323 @@
+
+/* =========================================
+   LOGIN PAGE
+   Every rule is scoped to .login-page so the
+   register page (which reuses the .welcome-*,
+   .brand-* and .form-* class names) keeps its
+   own styling instead of inheriting these.
+========================================= */
+
+.login-page {
+  min-height: 100vh;
+  background: #F4F4ED;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 35px 20px;
+  font-family: var(--sk-font);
+}
+
+.login-page .login-container {
+  width: 100%;
+  max-width: 1050px;
+  min-height: 620px;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  background: #F4F4ED;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(16, 26, 3, 0.10);
+}
+
+/* LEFT WELCOME SECTION */
+
+.login-page .login-welcome {
+  background: #D8D2AB;
+  color: #101A03;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.login-page .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.login-page .brand h2 {
+  font-size: 25px;
+  margin: 0;
+  color: #101A03;
+  font-weight: 700;
+}
+
+.login-page .brand-icon {
+  font-size: 28px;
+}
+
+.login-page .welcome-content {
+  margin-top: 35px;
+}
+
+.login-page .welcome-tag {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #554C1B;
+  font-weight: bold;
+}
+
+.login-page .welcome-content h1 {
+  font-size: 42px;
+  line-height: 1.2;
+  margin: 18px 0;
+  color: #101A03;
+}
+
+.login-page .welcome-content p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #554C1B;
+  max-width: 330px;
+}
+
+/* GROCERY IMAGE */
+
+.login-page .welcome-image {
+  width: 100%;
+  height: 180px;
+  margin: 20px 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.login-page .welcome-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.login-page .welcome-footer {
+  font-size: 12px;
+  color: #554C1B;
+}
+
+/* RIGHT LOGIN SECTION */
+
+.login-page .login-form-section {
+  padding: 50px clamp(25px, 6vw, 65px);
+  background: #F4F4ED;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.login-page .form-tag {
+  color: #6F8E2A;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.login-page .form-heading h2 {
+  color: #101A03;
+  font-size: 30px;
+  margin: 12px 0 8px;
+}
+
+.login-page .form-heading p {
+  color: #777666;
+  font-size: 13px;
+  margin-bottom: 35px;
+  line-height: 1.6;
+}
+
+/* FORM */
+
+.login-page .login-form-section form {
+  width: 100%;
+}
+
+.login-page .form-group {
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.login-page .form-group label {
+  color: #101A03;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+.login-page .form-group input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 15px;
+  border: 1px solid #D8DCCB;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+  background: #FFFFFF;
+  color: #101A03;
+  cursor: text;
+  pointer-events: auto;
+  transition: 0.2s ease;
+}
+
+.login-page .form-group input:focus {
+  border-color: #6F8E2A;
+  box-shadow: 0 0 0 3px rgba(111, 142, 42, 0.13);
+}
+
+.login-page .form-group input::placeholder {
+  color: #A09E90;
+}
+
+/* FORGOT PASSWORD */
+
+.login-page .forgot-password {
+  text-align: center;
+  margin-top: -5px;
+  margin-bottom: 25px;
+}
+
+.login-page .forgot-password a {
+  color: #6F8E2A;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-page .forgot-password a:hover {
+  color: #101A03;
+  text-decoration: underline;
+}
+
+/* LOGIN BUTTON */
+
+.login-page .login-btn {
+  width: 100%;
+  height: 50px;
+  background: #6F8E2A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.login-page .login-btn:hover {
+  background: #101A03;
+}
+
+/* REGISTER LINK */
+
+.login-page .register-link {
+  text-align: center;
+  color: #777666;
+  font-size: 13px;
+  margin-top: 25px;
+}
+
+.login-page .register-link a {
+  color: #6F8E2A;
+  font-weight: 600;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.login-page .register-link a:hover {
+  color: #101A03;
+  text-decoration: underline;
+}
+
+/* TABLETS */
+
+@media (max-width: 768px) {
+  .login-page {
+    padding: 20px;
+    align-items: flex-start;
+  }
+
+  .login-page .login-container {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+  }
+
+  .login-page .login-welcome {
+    padding: 30px;
+  }
+
+  .login-page .welcome-content {
+    margin-top: 30px;
+  }
+
+  .login-page .welcome-content h1 {
+    font-size: 34px;
+  }
+
+  .login-page .welcome-image {
+    height: 200px;
+  }
+
+  .login-page .login-form-section {
+    padding: 40px 30px;
+  }
+}
+
+/* MOBILE PHONES */
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 12px;
+  }
+
+  .login-page .login-container {
+    border-radius: 12px;
+  }
+
+  .login-page .login-welcome {
+    padding: 25px 22px;
+  }
+
+  .login-page .brand h2 {
+    font-size: 22px;
+  }
+
+  .login-page .welcome-content h1 {
+    font-size: 30px;
+  }
+
+  .login-page .welcome-content p {
+    font-size: 13px;
+  }
+
+  .login-page .welcome-image {
+    height: 160px;
+  }
+
+  .login-page .login-form-section {
+    padding: 35px 22px;
+  }
+
+  .login-page .form-heading h2 {
+    font-size: 25px;
+  }
+
+  .login-page .form-group input {
+    height: 48px;
+    font-size: 13px;
+  }
+}

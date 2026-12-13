@@ -1,0 +1,498 @@
+
+* {
+  box-sizing: border-box;
+}
+
+.commodity-details-page {
+  background: #F4F4ED;
+  min-height: 100vh;
+  color: #101A03;
+  font-family: Arial, sans-serif;
+}
+
+/* Navbar */
+/* Shared navbar styles now live in ./components/navbar.css */
+
+.details-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.details-signup {
+  background: #6F8E2A;
+  color: white;
+  text-decoration: none;
+  padding: 11px 19px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Main content */
+
+.commodity-content {
+  width: 86%;
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 35px 0 65px;
+}
+
+.commodity-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #88866F;
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+
+.commodity-breadcrumb a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  color: #6F8E2A;
+}
+
+.commodity-breadcrumb strong {
+  color: #101A03;
+}
+
+/* Commodity introduction */
+
+.commodity-intro {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 45px;
+  align-items: center;
+  background: #FFFFFF;
+  padding: 30px;
+  border-radius: 15px;
+  margin-bottom: 45px;
+  box-shadow: 0 4px 18px rgba(30, 40, 10, 0.04);
+}
+
+.commodity-photo {
+  height: 320px;
+  background: #E9EDDA;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.commodity-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.commodity-tag {
+  display: inline-block;
+  background: #E9EDDA;
+  color: #6F8E2A;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.commodity-intro-info h1 {
+  font-size: 38px;
+  margin: 15px 0;
+  color: #101A03;
+}
+
+.commodity-intro-info p {
+  color: #777765;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.commodity-unit {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #777765;
+}
+
+.commodity-unit strong {
+  color: #101A03;
+}
+
+.commodity-report-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #777765;
+  font-size: 13px;
+  margin-top: 15px;
+}
+
+.commodity-report-info svg {
+  color: #6F8E2A;
+}
+
+.submit-price-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #6F8E2A;
+  color: white;
+  padding: 13px 20px;
+  margin-top: 24px;
+  border-radius: 7px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.submit-price-btn:hover,
+.details-signup:hover {
+  background: #554C1B;
+  color: white;
+}
+
+/* Secondary action: jump to the full comparison workspace */
+.compare-prices-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 18px;
+  border: 1.5px solid #6F8E2A;
+  border-radius: 7px;
+  color: #526D25;
+  background: transparent;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.compare-prices-btn:hover {
+  background: #6F8E2A;
+  color: white;
+}
+
+/* Section headings */
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.section-heading h2 {
+  font-size: 23px;
+  margin: 0 0 7px;
+  color: #101A03;
+}
+
+.section-heading p {
+  font-size: 14px;
+  color: #858572;
+  margin: 0;
+}
+
+.price-unit-label,
+.history-period {
+  color: #6F8E2A;
+  background: #E9EDDA;
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Price overview */
+
+.price-overview {
+  margin-bottom: 48px;
+}
+
+.price-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+.price-summary-card {
+  background: white;
+  padding: 23px 20px;
+  border-radius: 12px;
+  border: 1px solid #E9E9DC;
+}
+
+.price-summary-card span {
+  color: #777765;
+  font-size: 13px;
+}
+
+.price-summary-card h2 {
+  font-size: 27px;
+  margin: 13px 0;
+  color: #101A03;
+}
+
+.price-summary-card small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #858572;
+  font-size: 11px;
+}
+
+.price-summary-card.lowest h2,
+.price-summary-card.lowest small svg {
+  color: #6F8E2A;
+}
+
+.price-summary-card.highest small svg {
+  color: #B56D40;
+}
+
+/* Market comparison */
+
+.market-comparison {
+  margin-bottom: 48px;
+}
+
+.comparison-table-wrapper {
+  overflow-x: auto;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #E9E9DC;
+}
+
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.comparison-table th {
+  text-align: left;
+  padding: 18px 20px;
+  background: #E9EDDA;
+  color: #554C1B;
+  font-size: 13px;
+}
+
+.comparison-table td {
+  padding: 19px 20px;
+  border-bottom: 1px solid #EEEEEA;
+  font-size: 13px;
+  color: #666653;
+}
+
+.comparison-table tr:last-child td {
+  border-bottom: none;
+}
+
+.market-name,
+.market-date {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.market-name {
+  color: #101A03;
+  font-weight: 600;
+}
+
+.market-name svg {
+  color: #6F8E2A;
+}
+
+.market-date svg {
+  color: #99977D;
+}
+
+.market-price {
+  font-weight: 700;
+  color: #101A03 !important;
+}
+
+.cheapest-badge {
+  background: #E9EDDA;
+  color: #6F8E2A;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.normal-badge {
+  background: #F1F0E8;
+  color: #777765;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.cheapest-market-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #E9EDDA;
+  color: #554C1B;
+  padding: 15px 20px;
+  margin-top: 17px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.cheapest-market-note svg {
+  color: #6F8E2A;
+}
+
+.cheapest-market-note p {
+  margin: 0;
+}
+
+/* Price history */
+
+.price-history {
+  margin-bottom: 45px;
+}
+
+.history-chart {
+  background: white;
+  padding: 25px 20px;
+  border: 1px solid #E9E9DC;
+  border-radius: 12px;
+}
+
+/* Community section */
+
+.community-note {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  background: #D8D2AB;
+  border-radius: 12px;
+}
+
+.community-icon {
+  font-size: 34px;
+}
+
+.community-note div:nth-child(2) {
+  flex: 1;
+}
+
+.community-note h3 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.community-note p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #554C1B;
+  margin: 0;
+}
+
+.community-note a {
+  background: #6F8E2A;
+  color: white;
+  padding: 12px 17px;
+  border-radius: 7px;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Not found */
+
+.commodity-not-found {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #F4F4ED;
+  color: #101A03;
+}
+
+.back-btn {
+  background: #6F8E2A;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+
+/* Responsive design */
+
+@media (max-width: 900px) {
+  .commodity-content {
+    width: 92%;
+  }
+
+  .price-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .commodity-intro {
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+  }
+}
+
+@media (max-width: 600px) {
+  .details-signup {
+    padding: 9px 12px;
+  }
+
+  .commodity-intro {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+
+  .commodity-photo {
+    height: 240px;
+  }
+
+  .commodity-intro-info h1 {
+    font-size: 30px;
+  }
+
+  .price-summary-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .price-summary-card {
+    padding: 17px 13px;
+  }
+
+  .price-summary-card h2 {
+    font-size: 22px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .community-note {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .community-note a {
+    white-space: normal;
+  }
+}
+
+
+ 

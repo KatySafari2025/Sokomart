@@ -1,0 +1,9 @@
+.admin-route-loading {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--sk-muted);
+  font-family: var(--sk-font);
+  font-size: 14px;
+}

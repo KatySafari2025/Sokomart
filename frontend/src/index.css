@@ -1,0 +1,87 @@
+/* =========================================
+   SOKOMART GLOBAL THEME
+   Single source of truth for colours, type
+   and layout defaults. Page stylesheets
+   build on these tokens - do not add
+   per-page palette copies.
+========================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --sk-olive: #6F8E2A;
+  --sk-olive-ink: #536F1D;
+  --sk-olive-deep: #526D25;
+  --sk-ink: #17210B;
+  --sk-panel: #26351A;
+
+  /* Surfaces */
+  --sk-white: #FFFFFF;
+  --sk-paper: #F7F7F0;
+  --sk-page: #F4F4ED;
+  --sk-sage: #E9EDDA;
+  --sk-sage-band: #F0F1E8;
+  --sk-beige: #D8D2AB;
+
+  /* Lines and text */
+  --sk-line: #E3E5D8;
+  --sk-line-strong: #D8DCCB;
+  --sk-muted: #626A56;
+  --sk-subtle: #858B7A;
+
+  /* Type */
+  --sk-font: Arial, Helvetica, sans-serif;
+
+  /* Shape and depth */
+  --sk-radius: 12px;
+  --sk-shadow: 0 5px 20px rgba(30, 45, 10, 0.06);
+  --sk-shadow-raised: 0 14px 32px rgba(30, 45, 10, 0.12);
+  --sk-ring: 0 0 0 3px rgba(111, 142, 42, 0.16);
+
+  /* Layout */
+  --sk-gutter: 7%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--sk-page);
+  color: var(--sk-ink);
+  font: 18px/145% var(--sk-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+p {
+  margin: 0;
+}
+
+/* Form controls inherit the surrounding type and stay light,
+   even when the operating system prefers a dark scheme. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color-scheme: light;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sk-olive-ink);
+  outline-offset: 2px;
+}
