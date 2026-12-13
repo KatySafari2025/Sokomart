@@ -13,6 +13,7 @@ Repo root: `/home/safari-katy/Safari_katy/Sokomart`
 | `backend/Soko/Soko/urls.py` | Root URL routing |
 | `backend/new/` | Python virtual environment (Python 3.14.4) |
 | `backend/requirements.txt` | Backend dependencies |
+| `DEPLOYMENT.md` | Netlify (frontend) + Railway (Django/MySQL) deployment runbook |
 | `backend/Soko/media/` | Uploaded commodity, market, and report images |
 | `backend/Soko/db.sqlite3` | Present but unused by current settings; do not touch |
 | `frontend/src/App.jsx` | All client routes |

@@ -1,0 +1,1 @@
+web: python Soko/manage.py collectstatic --noinput && python Soko/manage.py migrate --noinput && gunicorn --chdir Soko Soko.wsgi:application

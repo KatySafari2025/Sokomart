@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import { Link, useNavigate} from "react-router-dom";
+import { API_BASE_URL } from "../api";
 import "./login.css";
 
 function Login() {
@@ -33,7 +34,7 @@ function Login() {
     try {
         // Step 1: Authenticate with Django
         const loginResponse = await fetch(
-            "http://127.0.0.1:8000/api/accounts/token/",
+            `${API_BASE_URL}/api/accounts/token/`,
             {
                 method: "POST",
                 headers: {
@@ -60,7 +61,7 @@ function Login() {
 
         // Step 3: Retrieve the logged-in user's profile
         const profileResponse = await fetch(
-            "http://127.0.0.1:8000/api/accounts/profile/",
+            `${API_BASE_URL}/api/accounts/profile/`,
             {
                 method: "GET",
                 headers: {

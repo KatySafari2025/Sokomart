@@ -1,0 +1,2 @@
+[phases.setup]
+aptPkgs = ["build-essential", "pkg-config", "python3-dev", "default-libmysqlclient-dev"]
