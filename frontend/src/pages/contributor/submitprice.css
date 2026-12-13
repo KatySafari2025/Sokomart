@@ -577,3 +577,18 @@
     width: 100%;
   }
 }
+
+/* Photo upload result */
+.photo-upload-failed {
+  color: #b85c50 !important;
+}
+
+.photo-upload-warning {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #fbf0ee;
+  color: #b85c50;
+  font-size: 13px;
+  line-height: 1.5;
+}

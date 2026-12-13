@@ -1,7 +1,7 @@
 
 from django.urls import path
 
-from .views import AnalyticsOverviewView, UserAnalyticsView, ReportAnalyticsView, CommodityAnalyticsView, MarketAnalyticsView, PriceTrendsView
+from .views import AnalyticsOverviewView, UserAnalyticsView, ReportAnalyticsView, CommodityAnalyticsView, MarketAnalyticsView, PriceTrendsView, PublicStatsView
 
 
 urlpatterns = [
@@ -32,6 +32,11 @@ urlpatterns = [
         'price-trends/',
         PriceTrendsView.as_view(),
         name='price-trends'
+    ),
+    path(
+        'public/',
+        PublicStatsView.as_view(),
+        name='public-stats'
     )
 
 ]

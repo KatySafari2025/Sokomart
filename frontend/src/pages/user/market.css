@@ -32,12 +32,7 @@
 /* Hero section */
 
 .markets-hero {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(216, 210, 171, 0.97),
-      rgba(233, 237, 218, 0.92)
-    );
+  background: var(--sk-hero-gradient);
   padding: 75px 7% 65px;
 }
 
@@ -624,5 +619,61 @@
 
   .markets-contribution-btn {
     white-space: normal;
+  }
+}
+
+/* API loading/error feedback */
+.market-loading {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 28px;
+  text-align: center;
+  color: #6b745f;
+  font-size: 14px;
+}
+
+/* HERO IMAGE */
+.markets-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 45px;
+}
+
+.markets-hero-content {
+  flex: 1;
+  max-width: 650px;
+}
+
+.markets-hero-image {
+  flex: 0 0 37%;
+  width: 37%;
+  max-width: 440px;
+  height: 265px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 10px 28px rgba(48, 65, 31, 0.1);
+}
+
+.markets-hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 850px) {
+  .markets-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 26px;
+  }
+
+  .markets-hero-image {
+    flex-basis: auto;
+    width: 100%;
+    max-width: none;
+    height: 230px;
   }
 }

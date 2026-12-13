@@ -23,6 +23,11 @@
   --sk-sage: #E9EDDA;
   --sk-sage-band: #F0F1E8;
   --sk-beige: #D8D2AB;
+  --sk-hero-gradient: linear-gradient(
+    90deg,
+    rgba(216, 210, 171, 0.97),
+    rgba(233, 237, 218, 0.92)
+  );
 
   /* Lines and text */
   --sk-line: #E3E5D8;

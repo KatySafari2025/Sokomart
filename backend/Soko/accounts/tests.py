@@ -351,6 +351,52 @@ class AdminNotificationAPITests(APITestCase):
             self.shopper,
         )
 
+    def test_broadcast_skips_inactive_users(self):
+
+        inactive = User.objects.create_user(
+            username='inactive',
+            password='test-pass-123',
+            full_name='Inactive User',
+            phone='0700000063',
+            user_type='SHOPPER',
+            is_active=False,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post(
+            ADMIN_NOTIFICATIONS_URL,
+            {
+                'title': 'Announcement',
+                'message': 'A platform-wide notice.',
+                'notification_type': 'SYSTEM',
+                'audience': 'ALL',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['created'], 3)
+        self.assertFalse(
+            Notification.objects.filter(user=inactive).exists()
+        )
+
+        direct = self.client.post(
+            ADMIN_NOTIFICATIONS_URL,
+            {
+                'title': 'Account notice',
+                'message': 'Your account was reviewed.',
+                'notification_type': 'ACCOUNT',
+                'audience': 'USER',
+                'user_id': inactive.id,
+            },
+            format='json',
+        )
+
+        self.assertEqual(direct.status_code, 201)
+        self.assertTrue(
+            Notification.objects.filter(user=inactive).exists()
+        )
+
     def test_staff_can_toggle_read_state(self):
 
         notification = Notification.objects.create(

@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   FaSearch,
@@ -23,43 +23,71 @@ import {
 } from "recharts";
 import Navbar from "./components/navbar";
 import SiteFooter from "../../components/SiteFooter";
-import { commodities } from "../../data/commodities";
+import {
+  buildLatestPrices,
+  buildPriceHistory,
+  fetchApprovedReports,
+  fetchMarkets,
+} from "./marketData";
 import "./prices.css";
-
-// The comparison table is built from the shared commodity dataset so
-// every commodity can be compared and no prices drift between pages.
-const priceRecords = commodities.flatMap((commodity) =>
-  commodity.markets.map((market) => ({
-    id: `${commodity.id}-${market.name}`,
-    commodity: commodity.name,
-    category: commodity.category,
-    unit: commodity.unit,
-    market: market.name,
-    price: market.price,
-    date: market.date,
-  }))
-);
 
 function Prices() {
   const [searchParams] = useSearchParams();
-
-  // Allow /prices?commodity=Onions links (e.g. from a commodity detail
-  // page) to open with that commodity already selected.
   const requestedCommodity = searchParams.get("commodity");
-  const initialCommodity = priceRecords.some(
-    (item) => item.commodity === requestedCommodity
-  )
-    ? requestedCommodity
-    : "Tomatoes";
 
+  const [reports, setReports] = useState([]);
+  const [apiMarkets, setApiMarkets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCommodity, setSelectedCommodity] =
-    useState(initialCommodity);
+    useState("All Commodities");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [selectedMarket, setSelectedMarket] = useState("All Markets");
 
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([fetchApprovedReports(), fetchMarkets()])
+      .then(([reportRows, marketRows]) => {
+        if (cancelled) return;
+
+        const records = buildLatestPrices(reportRows);
+        const names = [...new Set(records.map((item) => item.commodity))];
+
+        setReports(reportRows);
+        setApiMarkets(marketRows);
+
+        if (requestedCommodity) {
+          setSelectedCommodity(requestedCommodity);
+        } else if (names.length) {
+          setSelectedCommodity((current) =>
+            current === "All Commodities" ? names[0] : current
+          );
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedCommodity]);
+
+  const priceRecords = useMemo(
+    () => buildLatestPrices(reports),
+    [reports]
+  );
+
   const commodityNames = [
-    ...new Set(priceRecords.map((item) => item.commodity)),
+    ...new Set([
+      ...(requestedCommodity ? [requestedCommodity] : []),
+      ...priceRecords.map((item) => item.commodity),
+    ]),
   ];
 
   const categories = [
@@ -69,7 +97,10 @@ function Prices() {
 
   const markets = [
     "All Markets",
-    ...new Set(priceRecords.map((item) => item.market)),
+    ...new Set([
+      ...apiMarkets.map((market) => market.name),
+      ...priceRecords.map((item) => item.market),
+    ]),
   ];
 
   const filteredRecords = useMemo(() => {
@@ -97,7 +128,7 @@ function Prices() {
         matchesMarket
       );
     });
-  }, [searchTerm, selectedCommodity, selectedCategory, selectedMarket]);
+  }, [priceRecords, searchTerm, selectedCommodity, selectedCategory, selectedMarket]);
 
   const comparablePrices = filteredRecords.filter(
     (item) => item.commodity === selectedCommodity
@@ -124,15 +155,14 @@ function Prices() {
   // above only holds the label list, so never read history from it.
   const chartCommodity =
     selectedCommodity === "All Commodities"
-      ? commodities[0]?.name ?? ""
+      ? commodityNames[0] ?? ""
       : selectedCommodity;
 
-  const chartEntry = commodities.find(
-    (item) => item.name === chartCommodity
-  );
+  const chartData = buildPriceHistory(reports, chartCommodity || null);
 
-  const chartData = chartEntry?.history ?? [];
-  const chartUnit = chartEntry?.unit ?? "kg";
+  const chartUnit =
+    priceRecords.find((item) => item.commodity === chartCommodity)?.unit ||
+    "kg";
 
   return (
     <div className="prices-page">
@@ -227,6 +257,14 @@ function Prices() {
           </div>
         </div>
       </section>
+
+      {loading && (
+        <p className="prices-status">Loading approved prices…</p>
+      )}
+
+      {error && (
+        <p className="prices-status prices-status-error">{error}</p>
+      )}
 
       {/* PRICE HIGHLIGHTS */}
       <section className="prices-highlights">
@@ -380,7 +418,7 @@ function Prices() {
           <div className="price-chart-heading">
             <div>
               <h3>{chartCommodity} Price Trend</h3>
-              <span>Illustrative weekly data · KSh per {chartUnit}</span>
+              <span>Community-reported prices · KSh per {chartUnit}</span>
             </div>
             <span className="chart-period">Last 7 days</span>
           </div>

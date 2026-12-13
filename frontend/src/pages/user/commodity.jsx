@@ -1,5 +1,5 @@
 
-import React from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navbar from "./components/navbar";
 import {
@@ -22,18 +22,113 @@ import {
 } from "recharts";
 
 import SiteFooter from "../../components/SiteFooter";
-import { getCommodityById } from "../../data/commodities";
+import { API_BASE_URL, apiFetch } from "../api";
+import {
+  UNIT_LABELS,
+  buildPriceHistory,
+  formatDate,
+  fetchApprovedReports,
+} from "./marketData";
 import "./commodity.css";
 
 function CommodityDetails() {
   const { id } = useParams();
+  const [commodity, setCommodity] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const commodity = getCommodityById(id);
+  useEffect(() => {
+    let cancelled = false;
 
-  if (!commodity) {
+    Promise.all([
+      apiFetch(`${API_BASE_URL}/api/commodities/items/${id}/`),
+      fetchApprovedReports({ commodityId: id }),
+    ])
+      .then(async ([response, reports]) => {
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          throw new Error(
+            response.status === 404
+              ? "Commodity not found."
+              : data?.detail ||
+                `Could not load the commodity (${response.status}).`
+          );
+        }
+
+        if (cancelled) return;
+
+        const ordered = [...reports].sort((a, b) => {
+          const aKey = `${a.date_observed}|${a.submitted_at || ""}`;
+          const bKey = `${b.date_observed}|${b.submitted_at || ""}`;
+          return bKey.localeCompare(aKey);
+        });
+
+        const latestByMarket = new Map();
+
+        ordered.forEach((report) => {
+          if (!latestByMarket.has(report.market)) {
+            latestByMarket.set(report.market, report);
+          }
+        });
+
+        const prices = reports.map((report) => Number(report.price));
+        const unitCode = ordered[0]?.unit || "KG";
+
+        setCommodity({
+          id: data.id,
+          name: data.name,
+          category: data.category_name,
+          description:
+            data.description ||
+            "Community-reported grocery prices from local markets.",
+          image: data.image || "/images/grocery.png",
+          unit: UNIT_LABELS[unitCode] || String(unitCode).toLowerCase(),
+          reports: reports.length,
+          markets: [...latestByMarket.values()].map((report) => ({
+            name: report.market_name,
+            price: Number(report.price),
+            date: formatDate(report.date_observed),
+          })),
+          lowestPrice: prices.length ? Math.min(...prices) : null,
+          highestPrice: prices.length ? Math.max(...prices) : null,
+          averagePrice: prices.length
+            ? Math.round(
+                prices.reduce((total, price) => total + price, 0) /
+                  prices.length
+              )
+            : null,
+          history: buildPriceHistory(reports),
+        });
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
     return (
       <div className="commodity-not-found">
-        <h2>Commodity not found</h2>
+        <h2>Loading commodity…</h2>
+        <p>Fetching the latest reported prices.</p>
+        <Link to="/explore" className="back-btn">
+          Back to Explore
+        </Link>
+      </div>
+    );
+  }
+
+  if (error || !commodity) {
+    return (
+      <div className="commodity-not-found">
+        <h2>{error || "Commodity not found"}</h2>
         <p>We could not find the commodity you are looking for.</p>
         <Link to="/explore" className="back-btn">
           Back to Explore
@@ -129,26 +224,26 @@ function CommodityDetails() {
 
             <div className="price-summary-card lowest">
               <span>Lowest Price</span>
-              <h2>KSh {commodity.lowestPrice}</h2>
+              <h2>KSh {commodity.lowestPrice ?? "—"}</h2>
               <small><FaArrowDown /> Lowest reported price</small>
             </div>
 
             <div className="price-summary-card average">
               <span>Average Price</span>
-              <h2>KSh {commodity.averagePrice}</h2>
+              <h2>KSh {commodity.averagePrice ?? "—"}</h2>
               <small>Across available reports</small>
             </div>
 
             <div className="price-summary-card highest">
               <span>Highest Price</span>
-              <h2>KSh {commodity.highestPrice}</h2>
+              <h2>KSh {commodity.highestPrice ?? "—"}</h2>
               <small><FaArrowUp /> Highest reported price</small>
             </div>
 
             <div className="price-summary-card reports">
               <span>Community Reports</span>
               <h2>{commodity.reports}</h2>
-              <small>Submitted reports</small>
+              <small>Approved reports</small>
             </div>
 
           </div>
@@ -208,10 +303,18 @@ function CommodityDetails() {
                     </td>
                   </tr>
                 ))}
+                {commodity.markets.length === 0 && (
+                  <tr>
+                    <td colSpan="4" className="no-price-results">
+                      No approved price reports for this commodity yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
+          {cheapestMarket && (
           <div className="cheapest-market-note">
             <FaArrowDown />
             <p>
@@ -219,6 +322,7 @@ function CommodityDetails() {
               reported price at KSh {cheapestMarket.price} per {commodity.unit}.
             </p>
           </div>
+          )}
         </section>
 
         {/* Price history */}
@@ -228,10 +332,15 @@ function CommodityDetails() {
               <h2>Price History</h2>
               <p>Follow changes in reported prices over time.</p>
             </div>
-            <span className="history-period">Sample 7-day view</span>
+            <span className="history-period">Last 7 days</span>
           </div>
 
           <div className="history-chart">
+            {commodity.history.length === 0 ? (
+              <p className="price-chart-empty">
+                No approved price trend is available yet.
+              </p>
+            ) : (
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={commodity.history}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -250,6 +359,7 @@ function CommodityDetails() {
                 />
               </LineChart>
             </ResponsiveContainer>
+            )}
           </div>
         </section>
 

@@ -1,16 +1,40 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { API_BASE_URL, apiFetch } from "../api";
+import { AdminSessionContext } from "./AdminSessionContext";
 import "./AdminRoute.css";
 
-// Blocks the administrator workspace for anyone without a staff account.
+// Blocks the administrator workspace for anyone without a staff account and
+// keeps the verified profile in sync as the user navigates or changes tabs.
 function AdminRoute() {
   const location = useLocation();
   const [state, setState] = useState({
     status: "loading",
     authenticated: false,
     isStaff: false,
+    profile: null,
   });
+  const [checkVersion, setCheckVersion] = useState(0);
+
+  const revalidate = useCallback(() => {
+    setCheckVersion((current) => current + 1);
+  }, []);
+
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key === "access" || event.key === "refresh") {
+        revalidate();
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", revalidate);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", revalidate);
+    };
+  }, [revalidate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -18,7 +42,11 @@ function AdminRoute() {
     apiFetch(`${API_BASE_URL}/api/accounts/profile/`)
       .then(async (response) => {
         if (!response.ok) {
-          return { authenticated: false, isStaff: false };
+          return {
+            authenticated: false,
+            isStaff: false,
+            profile: null,
+          };
         }
 
         const profile = await response.json();
@@ -26,9 +54,14 @@ function AdminRoute() {
         return {
           authenticated: true,
           isStaff: Boolean(profile?.is_staff),
+          profile,
         };
       })
-      .catch(() => ({ authenticated: false, isStaff: false }))
+      .catch(() => ({
+        authenticated: false,
+        isStaff: false,
+        profile: null,
+      }))
       .then((result) => {
         if (!cancelled) setState({ status: "ready", ...result });
       });
@@ -36,7 +69,7 @@ function AdminRoute() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [location.pathname, checkVersion]);
 
   if (state.status === "loading") {
     return (
@@ -57,10 +90,19 @@ function AdminRoute() {
   }
 
   if (!state.isStaff) {
-    return <Navigate to="/home" replace />;
+    const target =
+      state.profile?.user_type === "CONTRIBUTOR"
+        ? "/contributor/dashboard"
+        : "/home";
+
+    return <Navigate to={target} replace />;
   }
 
-  return <Outlet />;
+  return (
+    <AdminSessionContext.Provider value={{ profile: state.profile }}>
+      <Outlet />
+    </AdminSessionContext.Provider>
+  );
 }
 
 export default AdminRoute;

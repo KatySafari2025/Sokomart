@@ -30,7 +30,7 @@
 .md-hero {
   height: 380px;
   position: relative;
-  background: #D8D2AB;
+  background: var(--sk-hero-gradient);
   overflow: hidden;
 }
 
@@ -634,4 +634,13 @@
   .md-contribution-button {
     white-space: normal;
   }
+}
+
+/* Empty trend state */
+.md-chart-container .price-chart-empty {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  color: #6b745f;
+  font-size: 14px;
 }

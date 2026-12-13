@@ -238,7 +238,7 @@ class AdminNotificationViewSet(
         data = payload.validated_data
 
         audience = data['audience']
-        recipients = User.objects.all()
+        recipients = User.objects.filter(is_active=True)
 
         if audience == AdminNotificationCreateSerializer.Audience.SHOPPER:
             recipients = recipients.filter(
@@ -249,7 +249,7 @@ class AdminNotificationViewSet(
                 user_type=User.UserType.CONTRIBUTOR
             )
         elif audience == AdminNotificationCreateSerializer.Audience.USER:
-            recipients = recipients.filter(pk=data['user_id'])
+            recipients = User.objects.filter(pk=data['user_id'])
 
         recipient_list = list(recipients)
 

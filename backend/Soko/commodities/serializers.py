@@ -45,3 +45,12 @@ class CommoditySerializer(serializers.ModelSerializer):
             'is_active',
             'created_at',
         ]
+
+
+class PopularCommoditySerializer(CommoditySerializer):
+    """Commodity rows annotated with their approved report count."""
+
+    approved_reports = serializers.IntegerField(read_only=True)
+
+    class Meta(CommoditySerializer.Meta):
+        fields = CommoditySerializer.Meta.fields + ['approved_reports']

@@ -1,25 +1,102 @@
 
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "./components/navbar";
 import SiteFooter from "../../components/SiteFooter";
 import {
-  commodities,
-  commodityCategories,
-  commodityMarketNames,
-} from "../../data/commodities";
+  UNIT_LABELS,
+  fetchApprovedReports,
+  fetchCommodities,
+  fetchMarkets,
+} from "./marketData";
 import "./explore.css";
 
 function Explore() {
+  const [commodities, setCommodities] = useState([]);
+  const [apiMarkets, setApiMarkets] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [market, setMarket] = useState("All Markets");
 
-  const categories = commodityCategories;
-  const markets = commodityMarketNames;
+  useEffect(() => {
+    let cancelled = false;
 
-  // Filter commodities based on search, category and market.
-  const filteredGroceries = commodities.filter((item) => {
+    Promise.all([
+      fetchCommodities(),
+      fetchMarkets(),
+      fetchApprovedReports(),
+    ])
+      .then(([commodityRows, marketRows, reportRows]) => {
+        if (cancelled) return;
+        setCommodities(commodityRows);
+        setApiMarkets(marketRows);
+        setReports(reportRows);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const latestByCommodity = new Map();
+  const marketsByCommodity = new Map();
+
+  [...reports]
+    .sort((a, b) => {
+      const aKey = `${a.date_observed}|${a.submitted_at || ""}`;
+      const bKey = `${b.date_observed}|${b.submitted_at || ""}`;
+      return bKey.localeCompare(aKey);
+    })
+    .forEach((report) => {
+      if (!latestByCommodity.has(report.commodity)) {
+        latestByCommodity.set(report.commodity, report);
+      }
+
+      const names = marketsByCommodity.get(report.commodity) || new Set();
+      names.add(report.market_name);
+      marketsByCommodity.set(report.commodity, names);
+    });
+
+  const items = commodities
+    .filter((commodity) => commodity.is_active)
+    .map((commodity) => {
+      const report = latestByCommodity.get(commodity.id);
+
+      return {
+        id: commodity.id,
+        name: commodity.name,
+        category: commodity.category_name,
+        image: commodity.image || "/images/grocery.png",
+        unit: report ? UNIT_LABELS[report.unit] || report.unit : null,
+        latestPrice: report ? Number(report.price) : null,
+        latestMarket: report ? report.market_name : null,
+        marketNames: marketsByCommodity.get(commodity.id) || new Set(),
+      };
+    });
+
+  const categories = [
+    "All",
+    ...new Set(items.map((item) => item.category).filter(Boolean)),
+  ];
+
+  const markets = [
+    "All Markets",
+    ...new Set([
+      ...apiMarkets.map((entry) => entry.name),
+      ...items.flatMap((item) => [...item.marketNames]),
+    ]),
+  ];
+
+  const filteredGroceries = items.filter((item) => {
     const matchesSearch = item.name
       .toLowerCase()
       .includes(search.toLowerCase());
@@ -28,8 +105,7 @@ function Explore() {
       category === "All" || item.category === category;
 
     const matchesMarket =
-      market === "All Markets" ||
-      item.markets.some((entry) => entry.name === market);
+      market === "All Markets" || item.marketNames.has(market);
 
     return matchesSearch && matchesCategory && matchesMarket;
   });
@@ -42,25 +118,34 @@ function Explore() {
 
       {/* Page Heading */}
       <section className="explore-hero">
-        <span className="section-label">DISCOVER YOUR ESSENTIALS</span>
-        <h1>Explore groceries</h1>
-        <p>
-          Find everyday groceries and discover their latest
-          reported prices across local markets in Kilifi County.
-        </p>
+        <div className="explore-hero-content">
+          <span className="section-label">DISCOVER YOUR ESSENTIALS</span>
+          <h1>Explore groceries</h1>
+          <p>
+            Find everyday groceries and discover their latest
+            reported prices across local markets in Kilifi County.
+          </p>
 
-        {/* Search */}
-        <div className="explore-search">
-          <span>🔍</span>
-          <input
-            type="text"
-            placeholder="Search for tomatoes, rice, onions..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+          {/* Search */}
+          <div className="explore-search">
+            <span>🔍</span>
+            <input
+              type="text"
+              placeholder="Search for tomatoes, rice, onions..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button onClick={() => setSearch("")}>Clear</button>
+            )}
+          </div>
+        </div>
+
+        <div className="explore-hero-image">
+          <img
+            src="/images/grocery.png"
+            alt="Fresh groceries in a shopping basket"
           />
-          {search && (
-            <button onClick={() => setSearch("")}>Clear</button>
-          )}
         </div>
       </section>
 
@@ -120,7 +205,15 @@ function Explore() {
         </div>
 
         {/* Grocery Cards */}
-        {filteredGroceries.length > 0 ? (
+        {loading && (
+          <p className="explore-loading">Loading groceries…</p>
+        )}
+
+        {!loading && error && (
+          <p className="explore-loading">{error}</p>
+        )}
+
+        {!loading && !error && filteredGroceries.length > 0 ? (
           <div className="explore-grid">
             {filteredGroceries.map((item) => (
               <div className="explore-card" key={item.id}>
@@ -144,12 +237,16 @@ function Explore() {
                   <div className="price-preview">
                     <span>Latest reported price</span>
                     <strong>
-                      KSh {item.latestPrice} / {item.unit}
+                      {item.latestPrice !== null
+                        ? `KSh ${item.latestPrice} / ${item.unit}`
+                        : "No approved price yet"}
                     </strong>
                   </div>
 
                   <p className="market-name">
-                    📍 {item.latestMarket}
+                    {item.latestMarket
+                      ? `📍 ${item.latestMarket}`
+                      : "No market reports yet"}
                   </p>
 
                   <Link
@@ -163,7 +260,7 @@ function Explore() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : !loading && !error ? (
           <div className="no-results">
             <span>🔍</span>
             <h3>No groceries found</h3>
@@ -178,7 +275,7 @@ function Explore() {
               Clear all filters
             </button>
           </div>
-        )}
+        ) : null}
 
       </section>
 

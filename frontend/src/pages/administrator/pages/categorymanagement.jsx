@@ -14,7 +14,7 @@ const CATEGORIES_URL = `${API_BASE_URL}/api/commodities/categories/`;
 const mapCategory = (category) => ({
   id: category.id,
   name: category.name,
-  description: category.description,
+  description: category.description || "",
   commodityCount: category.commodity_count ?? 0,
   dateCreated: category.created_at ? category.created_at.slice(0, 10) : '',
 });

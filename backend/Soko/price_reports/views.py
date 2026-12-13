@@ -114,6 +114,7 @@ class PriceReportViewSet(viewsets.ModelViewSet):
         status = params.get('status')
         category = params.get('category')
         market = params.get('market')
+        commodity = params.get('commodity')
         search = params.get('search', '').strip()
         date = params.get('date')
 
@@ -125,6 +126,9 @@ class PriceReportViewSet(viewsets.ModelViewSet):
 
         if market and market.isdigit():
             queryset = queryset.filter(market_id=market)
+
+        if commodity and commodity.isdigit():
+            queryset = queryset.filter(commodity_id=commodity)
 
         if search:
             filters = (

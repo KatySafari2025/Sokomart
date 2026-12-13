@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FaSearch,
@@ -11,55 +11,55 @@ import {
 
 import Navbar from "./components/navbar";
 import SiteFooter from "../../components/SiteFooter";
+import { fetchMarkets } from "./marketData";
 import "./market.css";
 
-// Proposed pilot markets for Sokomart
-const markets = [
-  {
-    id: "1",
-    name: "Kilifi Market",
-    town: "Kilifi Town",
-    county: "Kilifi County",
-    image: "/images/kilifi_market.png",
-    description:
-      "Explore community-reported prices for fresh produce and everyday groceries in Kilifi Town.",
-    type: "Local Market"
-  },
-  {
-    id: "2",
-    name: "Mnarani Market",
-    town: "Mnarani",
-    county: "Kilifi County",
-    image: "/images/Mnarani_market.png",
-    description:
-      "Discover grocery prices reported by shoppers and compare available prices in Mtwapa.",
-    type: "Local Market"
-  },
-  {
-    id: "3",
-    name: "Charo Wa Mae Market",
-    town: "Charo Wa Mae",
-    county: "Kilifi County",
-    image: "/images/Charowamae_market.png",
-    description:
-      "Explore local grocery prices and community contributions from Mariakani.",
-    type: "Local Market"
-  },
-    {
-    id: "4",
-    name: "Tezo Market",
-    town: "Tezo",
-    county: "Kilifi County",
-    image: "/images/Tezo_market.png",
-    description:
-      "Explore local grocery prices and community contributions from Mariakani.",
-    type: "Local Market"
-  }
-];
-
 function Market() {
+  const [markets, setMarkets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("All Locations");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchMarkets()
+      .then((rows) => {
+        if (cancelled) return;
+
+        setMarkets(
+          rows.map((market) => ({
+            id: market.id,
+            name: market.name,
+            town: market.location,
+            county: market.county?.includes("County")
+              ? market.county
+              : `${market.county} County`,
+            image: market.image || "/images/grocery.png",
+            description:
+              market.description ||
+              "Explore grocery prices reported by the local community.",
+            type: "Local Market",
+          }))
+        );
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const locationOptions = [
+    "All Locations",
+    ...new Set(markets.map((market) => market.town).filter(Boolean)),
+  ];
 
   const filteredMarkets = markets.filter((market) => {
     const matchesSearch =
@@ -124,6 +124,13 @@ function Market() {
             </div>
 
           </div>
+
+          <div className="markets-hero-image">
+            <img
+              src="/images/grocery.png"
+              alt="Fresh groceries in a shopping basket"
+            />
+          </div>
         </section>
 
         {/* Market directory */}
@@ -161,10 +168,11 @@ function Market() {
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
             >
-              <option value="All Locations">All Locations</option>
-              <option value="Kilifi Town">Kilifi Town</option>
-              <option value="Mtwapa">Mtwapa</option>
-              <option value="Mariakani">Mariakani</option>
+              {locationOptions.map((location) => (
+                <option key={location} value={location}>
+                  {location}
+                </option>
+              ))}
             </select>
 
             <button
@@ -181,7 +189,15 @@ function Market() {
           </div>
 
           {/* Market cards */}
-          {filteredMarkets.length > 0 ? (
+          {loading && (
+            <p className="market-loading">Loading markets…</p>
+          )}
+
+          {!loading && error && (
+            <p className="market-loading">{error}</p>
+          )}
+
+          {!loading && !error && filteredMarkets.length > 0 ? (
 
             <div className="markets-grid">
 
@@ -239,7 +255,7 @@ function Market() {
 
             </div>
 
-          ) : (
+          ) : !loading && !error ? (
 
             <div className="no-markets-found">
               <FaSearch />
@@ -259,7 +275,7 @@ function Market() {
               </button>
             </div>
 
-          )}
+          ) : null}
 
         </section>
 

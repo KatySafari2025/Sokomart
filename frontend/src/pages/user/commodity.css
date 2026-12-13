@@ -496,3 +496,12 @@
 
 
  
+
+/* Empty history state */
+.price-chart-empty {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  color: #6b745f;
+  font-size: 14px;
+}

@@ -16,7 +16,7 @@ const mapMarket = (market) => ({
   name: market.name,
   county: market.county || 'Kilifi',
   location: market.location,
-  description: market.description,
+  description: market.description || "",
   image: market.image || '',
   isActive: market.is_active,
   reports: market.report_count ?? 0,
@@ -49,6 +49,7 @@ function MarketManagement() {
   const [actionError, setActionError] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [imageFile, setImageFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
@@ -120,6 +121,7 @@ function MarketManagement() {
     setFormData(emptyForm);
     setImageName('');
     setImageFile(null);
+    setRemoveImage(false);
     setFormError('');
     setShowModal(true);
   };
@@ -135,6 +137,7 @@ function MarketManagement() {
     });
     setImageName('');
     setImageFile(null);
+    setRemoveImage(false);
     setFormError('');
     setShowModal(true);
     setViewingMarket(null);
@@ -146,6 +149,7 @@ function MarketManagement() {
     setFormData(emptyForm);
     setImageName('');
     setImageFile(null);
+    setRemoveImage(false);
     setFormError('');
   };
 
@@ -183,6 +187,7 @@ function MarketManagement() {
       }));
       setImageName(file.name);
       setImageFile(file);
+      setRemoveImage(false);
       setFormError('');
     };
 
@@ -213,21 +218,39 @@ function MarketManagement() {
     }
 
     try {
-      const payload = new FormData();
-      payload.append('name', trimmedName);
-      payload.append('county', formData.county.trim() || 'Kilifi');
-      payload.append('location', trimmedLocation);
-      payload.append('description', formData.description.trim());
+      let options;
 
       if (imageFile) {
+        const payload = new FormData();
+        payload.append('name', trimmedName);
+        payload.append('county', formData.county.trim() || 'Kilifi');
+        payload.append('location', trimmedLocation);
+        payload.append('description', formData.description.trim());
         payload.append('image', imageFile);
+        options = { body: payload };
+      } else {
+        const body = {
+          name: trimmedName,
+          county: formData.county.trim() || 'Kilifi',
+          location: trimmedLocation,
+          description: formData.description.trim(),
+        };
+
+        if (editingMarket && removeImage) {
+          body.image = null;
+        }
+
+        options = {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        };
       }
 
       const response = await apiFetch(
         editingMarket ? `${MARKETS_URL}${editingMarket.id}/` : MARKETS_URL,
         {
           method: editingMarket ? 'PATCH' : 'POST',
-          body: payload,
+          ...options,
         }
       );
 
@@ -630,24 +653,23 @@ function MarketManagement() {
                         <img src={formData.image} alt="Market preview" />
                         <div>
                           <strong>{imageName || 'Current market image'}</strong>
-                          {imageFile && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData((previous) => ({
-                                  ...previous,
-                                  image: editingMarket?.image || '',
-                                }));
-                                setImageName('');
-                                setImageFile(null);
-                                if (fileInputRef.current) {
-                                  fileInputRef.current.value = '';
-                                }
-                              }}
-                            >
-                              Remove selected image
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormData((previous) => ({
+                                ...previous,
+                                image: '',
+                              }));
+                              setImageName('');
+                              setImageFile(null);
+                              setRemoveImage(true);
+                              if (fileInputRef.current) {
+                                fileInputRef.current.value = '';
+                              }
+                            }}
+                          >
+                            Remove image
+                          </button>
                         </div>
                       </div>
                     ) : (

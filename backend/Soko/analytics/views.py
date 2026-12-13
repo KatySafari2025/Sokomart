@@ -1,7 +1,7 @@
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser
 
 from accounts.models import User
 from commodities.models import Category, Commodity
@@ -9,6 +9,7 @@ from markets.models import Market
 from price_reports.models import PriceReport
 
 
+from django.db import OperationalError
 from django.db.models import Count, Avg, Q
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
@@ -95,44 +96,48 @@ class UserAnalyticsView(APIView):
         # Registrations over the last 6 months
         six_months_ago = timezone.now() - timedelta(days=180)
 
-        registrations = (
-            users.filter(date_joined__gte=six_months_ago)
-            .annotate(month=TruncMonth('date_joined'))
-            .values('month')
-            .annotate(total=Count('id'))
-            .order_by('month')
-        )
+        registration_rows = users.filter(
+            date_joined__gte=six_months_ago
+        ).values_list('date_joined', 'user_type')
+
+        months = {}
+
+        # Group in Python: MySQL deployments without timezone tables cannot
+        # run CONVERT_TZ-based TruncMonth on DateTime fields.
+        for joined_at, user_type in registration_rows:
+            local = timezone.localtime(joined_at)
+            key = (local.year, local.month)
+            entry = months.setdefault(
+                key,
+                {
+                    'month': local.strftime('%b %Y'),
+                    'total': 0,
+                    'shoppers': 0,
+                    'contributors': 0,
+                },
+            )
+            entry['total'] += 1
+
+            if user_type == 'SHOPPER':
+                entry['shoppers'] += 1
+            elif user_type == 'CONTRIBUTOR':
+                entry['contributors'] += 1
+
+        ordered_months = [months[key] for key in sorted(months)]
 
         registration_data = [
-            {
-                'month': item['month'].strftime('%b %Y'),
-                'total': item['total']
-            }
-            for item in registrations
+            {'month': entry['month'], 'total': entry['total']}
+            for entry in ordered_months
         ]
 
-        # Registrations split by role, for the admin growth chart.
-        role_registrations = (
-            users.filter(date_joined__gte=six_months_ago)
-            .annotate(month=TruncMonth('date_joined'))
-            .values('month', 'user_type')
-            .annotate(total=Count('id'))
-            .order_by('month')
-        )
-
-        role_months = {}
-
-        for item in role_registrations:
-            label = item['month'].strftime('%b %Y')
-            entry = role_months.setdefault(
-                label,
-                {'month': label, 'shoppers': 0, 'contributors': 0},
-            )
-
-            if item['user_type'] == 'SHOPPER':
-                entry['shoppers'] = item['total']
-            elif item['user_type'] == 'CONTRIBUTOR':
-                entry['contributors'] = item['total']
+        registration_split = [
+            {
+                'month': entry['month'],
+                'shoppers': entry['shoppers'],
+                'contributors': entry['contributors'],
+            }
+            for entry in ordered_months
+        ]
 
         return Response({
             'total_users': total_users,
@@ -141,7 +146,7 @@ class UserAnalyticsView(APIView):
             'active_users': active_users,
             'inactive_users': inactive_users,
             'registrations_over_time': registration_data,
-            'registrations_by_role': list(role_months.values()),
+            'registrations_by_role': registration_split,
         })
 
 
@@ -184,22 +189,53 @@ class ReportAnalyticsView(APIView):
         # Reports submitted over the last 6 months
         six_months_ago = timezone.now() - timedelta(days=180)
 
-        monthly_reports = (
-            reports.filter(submitted_at__gte=six_months_ago)
-            .annotate(month=TruncMonth('submitted_at'))
-            .values('month', 'status')
-            .annotate(total=Count('id'))
-            .order_by('month')
-        )
+        try:
+            monthly_reports = (
+                reports.filter(submitted_at__gte=six_months_ago)
+                .annotate(month=TruncMonth('submitted_at'))
+                .values('month', 'status')
+                .annotate(total=Count('id'))
+                .order_by('month')
+            )
 
-        monthly_data = [
-            {
-                'month': item['month'].strftime('%b %Y'),
-                'status': item['status'],
-                'total': item['total']
-            }
-            for item in monthly_reports
-        ]
+            monthly_data = [
+                {
+                    'month': item['month'].strftime('%b %Y'),
+                    'status': item['status'],
+                    'total': item['total']
+                }
+                for item in monthly_reports
+            ]
+        except (ValueError, OperationalError):
+            # Fallback for MySQL installations without loaded timezone tables.
+            buckets = {}
+
+            rows = reports.filter(
+                submitted_at__gte=six_months_ago
+            ).values_list('submitted_at', 'status')
+
+            for submitted_at, status in rows:
+                local = timezone.localtime(submitted_at)
+                key = (local.year, local.month)
+                bucket = buckets.setdefault(
+                    key,
+                    {'month': local.strftime('%b %Y'), 'counts': {}},
+                )
+                bucket['counts'][status] = (
+                    bucket['counts'].get(status, 0) + 1
+                )
+
+            monthly_data = []
+
+            for key in sorted(buckets):
+                bucket = buckets[key]
+
+                for status, total in bucket['counts'].items():
+                    monthly_data.append({
+                        'month': bucket['month'],
+                        'status': status,
+                        'total': total,
+                    })
 
         return Response({
             'total_reports': total_reports,
@@ -455,4 +491,28 @@ class PriceTrendsView(APIView):
             'commodity_price_trends': commodity_data,
             'market_price_trends': market_data,
             'overall_monthly': overall_data,
+        })
+
+class PublicStatsView(APIView):
+    """Anonymous-safe platform counters used by the shopper home page."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        week_ago = timezone.now() - timedelta(days=7)
+
+        approved = PriceReport.objects.filter(status='APPROVED')
+
+        return Response({
+            'total_commodities': Commodity.objects.filter(
+                is_active=True
+            ).count(),
+            'total_markets': Market.objects.filter(
+                is_active=True
+            ).count(),
+            'approved_reports': approved.count(),
+            'recent_reports': approved.filter(
+                submitted_at__gte=week_ago
+            ).count(),
         })

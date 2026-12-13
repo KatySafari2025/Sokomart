@@ -18,6 +18,22 @@ import useContributorLogout from "./useContributorLogout";
 import "./dashboard.css";
 import "./submitprice.css";
 
+const readApiError = (data, status) => {
+  if (typeof data === "string" && data.trim()) return data;
+  if (data?.detail) return data.detail;
+
+  if (data && typeof data === "object") {
+    const messages = Object.entries(data).map(([field, value]) => {
+      const text = Array.isArray(value) ? value.join(" ") : String(value);
+      return `${field}: ${text}`;
+    });
+
+    if (messages.length) return messages.join(" | ");
+  }
+
+  return `Request failed (${status}).`;
+};
+
 const initialForm = {
   commodity: "",
   category: "",
@@ -248,10 +264,40 @@ const handleSubmit = async (event) => {
       throw new Error(errorMessage);
     }
 
+    let photoUploadError = "";
+
+    if (photo) {
+      try {
+        const imageData = new FormData();
+        imageData.append("report", String(data.id));
+        imageData.append("image", photo);
+
+        const imageResponse = await apiFetch(
+          `${API_BASE_URL}/api/price-reports/images/`,
+          {
+            method: "POST",
+            body: imageData,
+          }
+        );
+
+        const imagePayload = await imageResponse.json().catch(() => null);
+
+        if (!imageResponse.ok) {
+          photoUploadError = readApiError(
+            imagePayload,
+            imageResponse.status
+          );
+        }
+      } catch (err) {
+        photoUploadError = err.message;
+      }
+    }
+
     setSubmittedReport({
       ...data,
       reference: `SP-${data.id}`,
-      photoName: photo ? photo.name : null,
+      photoName: photo && !photoUploadError ? photo.name : null,
+      photoUploadError,
     });
 
   } catch (error) {
@@ -303,8 +349,8 @@ const handleSubmit = async (event) => {
 
               <h2>Price Submitted Successfully!</h2>
               <p>
-                Your price report has been recorded in this demonstration.
-                It would normally be sent for administrator review.
+                Your price report has been recorded and is now awaiting
+                administrator review.
               </p>
 
               <div className="success-report-details">
@@ -342,7 +388,31 @@ const handleSubmit = async (event) => {
                   <span>Status</span>
                   <strong className="pending-text">Pending Review</strong>
                 </div>
+
+                <div>
+                  <span>Evidence Photo</span>
+                  <strong
+                    className={
+                      submittedReport.photoUploadError
+                        ? "photo-upload-failed"
+                        : ""
+                    }
+                  >
+                    {submittedReport.photoUploadError
+                      ? "Upload failed"
+                      : submittedReport.photoName
+                      ? "Uploaded"
+                      : "Not attached"}
+                  </strong>
+                </div>
               </div>
+
+              {submittedReport.photoUploadError && (
+                <p className="photo-upload-warning">
+                  The report was saved, but the photo could not be uploaded:{" "}
+                  {submittedReport.photoUploadError}
+                </p>
+              )}
 
               <div className="success-actions">
                 <button onClick={handleReset} className="submit-another-btn">

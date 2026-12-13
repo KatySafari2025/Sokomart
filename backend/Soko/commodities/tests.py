@@ -95,6 +95,22 @@ class ProtectedDeleteTests(APITestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_commodity_image_can_be_cleared(self):
+
+        self.commodity.image = 'commodities/example.jpg'
+        self.commodity.save(update_fields=['image'])
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(
+            f'/api/commodities/items/{self.commodity.id}/',
+            {'image': None},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.commodity.refresh_from_db()
+        self.assertFalse(self.commodity.image)
+
     def test_create_category_returns_commodity_count(self):
 
         self.client.force_authenticate(user=self.admin)
@@ -106,3 +122,92 @@ class ProtectedDeleteTests(APITestCase):
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data['commodity_count'], 0)
+
+
+class PopularCommodityTests(APITestCase):
+    """Public popular-groceries ranking by approved report count."""
+
+    @classmethod
+    def setUpTestData(cls):
+
+        cls.contributor = User.objects.create_user(
+            username='popularcontributor',
+            password='test-pass-123',
+            full_name='Popular Contributor',
+            phone='0700000080',
+            user_type='CONTRIBUTOR',
+        )
+
+        cls.category = Category.objects.create(name='Vegetables')
+        cls.market = Market.objects.create(
+            name='Kilifi Market',
+            location='Kilifi Town',
+        )
+
+        cls.tomatoes = Commodity.objects.create(
+            name='Tomatoes',
+            category=cls.category,
+            is_active=True,
+        )
+        cls.rice = Commodity.objects.create(
+            name='Rice',
+            category=cls.category,
+            is_active=True,
+        )
+        cls.cabbage = Commodity.objects.create(
+            name='Cabbage',
+            category=cls.category,
+            is_active=True,
+        )
+        cls.oil = Commodity.objects.create(
+            name='Cooking Oil',
+            category=cls.category,
+            is_active=False,
+        )
+
+        cls._report(cls.tomatoes, 'APPROVED')
+        cls._report(cls.tomatoes, 'APPROVED')
+        cls._report(cls.tomatoes, 'PENDING')
+        cls._report(cls.rice, 'APPROVED')
+        cls._report(cls.oil, 'APPROVED')
+
+    @classmethod
+    def _report(cls, commodity, status):
+        PriceReport.objects.create(
+            user=cls.contributor,
+            commodity=commodity,
+            market=cls.market,
+            price='90.00',
+            quantity='1.000',
+            unit='KG',
+            date_observed=date.today(),
+            status=status,
+        )
+
+    def test_popular_is_public_and_orders_by_approved_reports(self):
+
+        response = self.client.get('/api/commodities/items/popular/')
+
+        self.assertEqual(response.status_code, 200)
+
+        rows = response.data
+        self.assertEqual(
+            [row['name'] for row in rows],
+            ['Tomatoes', 'Rice', 'Cabbage'],
+        )
+        self.assertEqual(
+            [row['approved_reports'] for row in rows],
+            [2, 1, 0],
+        )
+        self.assertNotIn('Cooking Oil', [row['name'] for row in rows])
+
+    def test_popular_supports_limit(self):
+
+        response = self.client.get(
+            '/api/commodities/items/popular/',
+            {'limit': 1},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['name'], 'Tomatoes')

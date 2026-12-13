@@ -1,7 +1,11 @@
+import tempfile
 from datetime import date, datetime
 from datetime import timezone as dt_timezone
+from io import BytesIO
 
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from PIL import Image
 from rest_framework.test import APITestCase
 
 from accounts.models import User
@@ -458,6 +462,50 @@ class ReportImagePermissionTests(APITestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(ReportImage.objects.filter(id=image.id).exists())
 
+    def _image_upload(self):
+        buffer = BytesIO()
+        Image.new("RGB", (4, 4), color=(0, 128, 0)).save(
+            buffer,
+            format="JPEG",
+        )
+        buffer.seek(0)
+
+        return SimpleUploadedFile(
+            "evidence.jpg",
+            buffer.read(),
+            content_type="image/jpeg",
+        )
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_contributor_can_upload_image_to_own_pending_report(self):
+
+        self.client.force_authenticate(user=self.contributor)
+        response = self.client.post(
+            "/api/price-reports/images/",
+            {"report": self.report.id, "image": self._image_upload()},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(ReportImage.objects.count(), 1)
+        self.assertEqual(ReportImage.objects.get().report_id, self.report.id)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_image_upload_rejected_for_reviewed_report(self):
+
+        self.report.status = "APPROVED"
+        self.report.save(update_fields=["status"])
+
+        self.client.force_authenticate(user=self.contributor)
+        response = self.client.post(
+            "/api/price-reports/images/",
+            {"report": self.report.id, "image": self._image_upload()},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(ReportImage.objects.count(), 0)
+
     def test_admin_image_list_includes_report_context(self):
 
         self._create_image()
@@ -565,13 +613,16 @@ class AdminReportListAPITests(APITestCase):
         )
 
         category = Category.objects.create(name='Vegetables')
-        tomatoes = Commodity.objects.create(name='Tomatoes', category=category)
-        rice = Commodity.objects.create(name='Rice', category=category)
+        cls.tomatoes = Commodity.objects.create(
+            name='Tomatoes',
+            category=category,
+        )
+        cls.rice = Commodity.objects.create(name='Rice', category=category)
         market = Market.objects.create(name='Kilifi Market', location='Kilifi')
 
         cls.approved = PriceReport.objects.create(
             user=cls.contributor,
-            commodity=tomatoes,
+            commodity=cls.tomatoes,
             market=market,
             price='80.00',
             quantity='1.000',
@@ -581,7 +632,7 @@ class AdminReportListAPITests(APITestCase):
         )
         cls.pending = PriceReport.objects.create(
             user=cls.contributor,
-            commodity=tomatoes,
+            commodity=cls.tomatoes,
             market=market,
             price='90.00',
             quantity='1.000',
@@ -591,7 +642,7 @@ class AdminReportListAPITests(APITestCase):
         )
         cls.rejected = PriceReport.objects.create(
             user=cls.contributor,
-            commodity=rice,
+            commodity=cls.rice,
             market=market,
             price='150.00',
             quantity='1.000',
@@ -625,6 +676,21 @@ class AdminReportListAPITests(APITestCase):
         self.assertEqual(
             response.data['results'][0]['status'],
             'APPROVED',
+        )
+
+    def test_staff_report_list_filters_by_commodity(self):
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(
+            '/api/price-reports/reports/',
+            {'commodity': self.tomatoes.id},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 2)
+        self.assertEqual(
+            {row['commodity'] for row in response.data['results']},
+            {self.tomatoes.id},
         )
 
     def test_staff_report_list_filters_by_search(self):

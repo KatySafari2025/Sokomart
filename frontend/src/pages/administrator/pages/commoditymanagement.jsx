@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   API_BASE_URL,
   apiFetch,
@@ -15,7 +15,7 @@ const CATEGORIES_URL = `${API_BASE_URL}/api/commodities/categories/`;
 const mapCommodity = (commodity) => ({
   id: commodity.id,
   name: commodity.name,
-  description: commodity.description,
+  description: commodity.description || "",
   category: commodity.category_name,
   categoryId: String(commodity.category),
   image: commodity.image || '',
@@ -58,6 +58,8 @@ function CommodityManagement() {
   const [actionError, setActionError] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [imageFile, setImageFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const imageInputRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -140,6 +142,7 @@ function CommodityManagement() {
   const openAddModal = () => {
     setEditingCommodity(null);
     setImageFile(null);
+    setRemoveImage(false);
     setFormData({
       name: '',
       description: '',
@@ -153,6 +156,7 @@ function CommodityManagement() {
   const openEditModal = (commodity) => {
     setEditingCommodity(commodity);
     setImageFile(null);
+    setRemoveImage(false);
     setFormData({
       name: commodity.name,
       description: commodity.description,
@@ -167,6 +171,7 @@ function CommodityManagement() {
     setShowModal(false);
     setEditingCommodity(null);
     setImageFile(null);
+    setRemoveImage(false);
     setFormError('');
     setFormData({
       name: '',
@@ -208,6 +213,7 @@ function CommodityManagement() {
         image: reader.result,
       }));
       setImageFile(file);
+      setRemoveImage(false);
       setFormError('');
     };
 
@@ -238,13 +244,30 @@ function CommodityManagement() {
     }
 
     try {
-      const payload = new FormData();
-      payload.append('name', trimmedName);
-      payload.append('description', trimmedDescription);
-      payload.append('category', formData.category);
+      let options;
 
       if (imageFile) {
+        const payload = new FormData();
+        payload.append('name', trimmedName);
+        payload.append('description', trimmedDescription);
+        payload.append('category', formData.category);
         payload.append('image', imageFile);
+        options = { body: payload };
+      } else {
+        const body = {
+          name: trimmedName,
+          description: trimmedDescription,
+          category: formData.category,
+        };
+
+        if (editingCommodity && removeImage) {
+          body.image = null;
+        }
+
+        options = {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        };
       }
 
       const response = await apiFetch(
@@ -253,7 +276,7 @@ function CommodityManagement() {
           : COMMODITIES_URL,
         {
           method: editingCommodity ? 'PATCH' : 'POST',
-          body: payload,
+          ...options,
         }
       );
 
@@ -681,6 +704,7 @@ function CommodityManagement() {
                 <label htmlFor="commodityImage">Commodity Image</label>
                 <input
                   id="commodityImage"
+                  ref={imageInputRef}
                   type="file"
                   accept="image/*"
                   onChange={handleImageChange}
@@ -692,20 +716,22 @@ function CommodityManagement() {
                 {formData.image && (
                   <div className="commodity-image-preview">
                     <img src={formData.image} alt="Commodity preview" />
-                    {imageFile && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormData((previous) => ({
-                            ...previous,
-                            image: editingCommodity?.image || '',
-                          }));
-                          setImageFile(null);
-                        }}
-                      >
-                        Remove selected image
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((previous) => ({
+                          ...previous,
+                          image: '',
+                        }));
+                        setImageFile(null);
+                        setRemoveImage(true);
+                        if (imageInputRef.current) {
+                          imageInputRef.current.value = '';
+                        }
+                      }}
+                    >
+                      Remove image
+                    </button>
                   </div>
                 )}
               </div>

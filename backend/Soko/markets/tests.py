@@ -88,6 +88,22 @@ class MarketProtectedDeleteTests(APITestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_market_image_can_be_cleared(self):
+
+        self.market.image = 'markets/example.jpg'
+        self.market.save(update_fields=['image'])
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(
+            f'/api/markets/markets/{self.market.id}/',
+            {'image': None},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.market.refresh_from_db()
+        self.assertFalse(self.market.image)
+
     def test_create_market_returns_report_count(self):
 
         self.client.force_authenticate(user=self.admin)

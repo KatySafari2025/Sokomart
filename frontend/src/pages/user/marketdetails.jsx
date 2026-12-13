@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   FaArrowLeft,
@@ -22,403 +22,131 @@ import {
 } from "recharts";
 
 import Navbar from "./components/navbar";
+import { API_BASE_URL, apiFetch } from "../api";
+import {
+  buildLatestPrices,
+  buildPriceHistory,
+  fetchApprovedReports,
+  fetchCommodities,
+} from "./marketData";
 import SiteFooter from "../../components/SiteFooter";
 import "./marketdetails.css";
 
-// Demonstration data for the proposed pilot markets.
-// Replace with API data from Django later.
-const marketData = {
-  "1": {
-    id: "1",
-    name: "Kilifi Market",
-    town: "Kilifi Town",
-    county: "Kilifi County",
-    image: "/images/kilifi_market.png",
-    description:
-      "Explore community-reported grocery prices from Kilifi Market. Compare the cost of everyday household groceries and make informed shopping decisions.",
-    locationDescription:
-      "Located in Kilifi Town, within Kilifi County, Kenya.",
-    commodities: [
-      {
-        id: "1",
-        name: "Tomatoes",
-        category: "Vegetables",
-        image: "/images/tomatoes.png",
-        price: 60,
-        unit: "kg",
-        date: "02 Dec 2026"
-      },
-      {
-        id: "2",
-        name: "Onions",
-        category: "Vegetables",
-        image: "/images/onions.png",
-        price: 80,
-        unit: "kg",
-        date: "02 Dec 2026"
-      },
-      {
-        id: "3",
-        name: "Potatoes",
-        category: "Vegetables",
-        image: "/images/potatoes.png",
-        price: 70,
-        unit: "kg",
-        date: "02 Dec 2026"
-      },
-      {
-        id: "4",
-        name: "Rice",
-        category: "Grains",
-        image: "/images/rice.jpg",
-        price: 150,
-        unit: "kg",
-        date: "02 Dec 2026"
-      },
-            {
-        id: "5",
-        name: "Beans",
-        category: "Legumes",
-        image: "/images/beans.png",
-        price: 140,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "6",
-        name: "Cabbage",
-        category: "Vegetables",
-        image: "/images/cabbage.png",
-        price: 170,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "7",
-        name: "Cooking Oil",
-        category: "Essentials",
-        image: "/images/cooking_oil.png",
-        price: 260,
-        unit: "litre",
-        date: "30 Nov 2026"
-      },
-    ],
-    history: [
-      { day: "Mon", price: 70 },
-      { day: "Tue", price: 75 },
-      { day: "Wed", price: 68 },
-      { day: "Thu", price: 85 },
-      { day: "Fri", price: 80 },
-      { day: "Sat", price: 90 },
-      { day: "Sun", price: 80 }
-    ]
-  },
-
-  "2": {
-    id: "2",
-    name: "Mnarani Market",
-    town: "Mnarani",
-    county: "Kilifi County",
-    image: "/images/Mnarani_market.png",
-    description:
-      "Explore grocery prices reported by the community around Mtwapa. Discover available commodities and compare their prices.",
-    locationDescription:
-      "Located in Mtwapa, Kilifi County, Kenya.",
-    commodities: [
-      {
-        id: "1",
-        name: "Tomatoes",
-        category: "Vegetables",
-        image: "/images/tomatoes.png",
-        price: 80,
-        unit: "kg",
-        date: "01 Dec 2026"
-      },
-      {
-        id: "2",
-        name: "Onions",
-        category: "Vegetables",
-        image: "/images/onions.png",
-        price: 100,
-        unit: "kg",
-        date: "01 Dec 2026"
-      },
-      {
-        id: "3",
-        name: "Potatoes",
-        category: "Vegetables",
-        image: "/images/potatoes.png",
-        price: 75,
-        unit: "kg",
-        date: "01 Dec 2026"
-      },
-      {
-        id: "4",
-        name: "Rice",
-        category: "Grains",
-        image: "/images/rice.jpg",
-        price: 175,
-        unit: "kg",
-        date: "01 Dec 2026"
-      },
-            {
-        id: "5",
-        name: "Beans",
-        category: "Legumes",
-        image: "/images/beans.png",
-        price: 180,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "6",
-        name: "Cabbage",
-        category: "Vegetables",
-        image: "/images/cabbage.png",
-        price: 150,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "7",
-        name: "Cooking Oil",
-        category: "Essentials",
-        image: "/images/cooking_oil.png",
-        price: 260,
-        unit: "litre",
-        date: "30 Nov 2026"
-      },
-    ],
-    history: [
-      { day: "Mon", price: 85 },
-      { day: "Tue", price: 80 },
-      { day: "Wed", price: 90 },
-      { day: "Thu", price: 95 },
-      { day: "Fri", price: 88 },
-      { day: "Sat", price: 100 },
-      { day: "Sun", price: 95 }
-    ]
-  },
-
-  "3": {
-    id: "3",
-    name: "Charo Wa Mae Market",
-    town: "Charo Wa Mae",
-    county: "Kilifi County",
-    image: "/images/Charowamae_market.png",
-    description:
-      "Discover community-reported grocery prices in Charo Wa Mae. Explore the latest available price information for household shopping.",
-    locationDescription:
-      "Located in Charo Wa Mae, Kilifi County, Kenya.",
-    commodities: [
-      {
-        id: "1",
-        name: "Tomatoes",
-        category: "Vegetables",
-        image: "/images/tomatoes.png",
-        price: 100,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "2",
-        name: "Onions",
-        category: "Vegetables",
-        image: "/images/onions.png",
-        price: 120,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "3",
-        name: "Potatoes",
-        category: "Vegetables",
-        image: "/images/potatoes.png",
-        price: 90,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "4",
-        name: "Rice",
-        category: "Grains",
-        image: "/images/rice.png",
-        price: 200,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-            {
-        id: "5",
-        name: "Beans",
-        category: "Legumes",
-        image: "/images/beans.png",
-        price: 140,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "6",
-        name: "Cabbage",
-        category: "Vegetables",
-        image: "/images/cabbage.png",
-        price: 120,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "7",
-        name: "Cooking Oil",
-        category: "Essentials",
-        image: "/images/cooking_oil.png",
-        price: 300,
-        unit: "litre",
-        date: "30 Nov 2026"
-      },
-    ],
-    history: [
-      { day: "Mon", price: 95 },
-      { day: "Tue", price: 100 },
-      { day: "Wed", price: 105 },
-      { day: "Thu", price: 110 },
-      { day: "Fri", price: 105 },
-      { day: "Sat", price: 115 },
-      { day: "Sun", price: 110 }
-    ]
-  },
-
-    "4": {
-    id: "4",
-    name: "Tezo Market",
-    town: "Tezo",
-    county: "Kilifi County",
-    image: "/images/Tezo_market.png",
-    description:
-      "Discover community-reported grocery prices in Tezo. Explore the latest available price information for household shopping.",
-    locationDescription:
-      "Located in Tezo, Kilifi County, Kenya.",
-    commodities: [
-      {
-        id: "1",
-        name: "Tomatoes",
-        category: "Vegetables",
-        image: "/images/tomatoes.png",
-        price: 100,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "2",
-        name: "Onions",
-        category: "Vegetables",
-        image: "/images/onions.png",
-        price: 120,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "3",
-        name: "Potatoes",
-        category: "Vegetables",
-        image: "/images/potatoes.png",
-        price: 90,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "4",
-        name: "Rice",
-        category: "Grains",
-        image: "/images/rice.png",
-        price: 200,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "5",
-        name: "Beans",
-        category: "Legumes",
-        image: "/images/beans.png",
-        price: 160,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "6",
-        name: "Cabbage",
-        category: "Vegetables",
-        image: "/images/cabbage.png",
-        price: 150,
-        unit: "kg",
-        date: "30 Nov 2026"
-      },
-      {
-        id: "7",
-        name: "Cooking Oil",
-        category: "Essentials",
-        image: "/images/cooking_oil.png",
-        price: 280,
-        unit: "litre",
-        date: "30 Nov 2026"
-      },
-    
-
-    ],
-    history: [
-      { day: "Mon", price: 95 },
-      { day: "Tue", price: 100 },
-      { day: "Wed", price: 105 },
-      { day: "Thu", price: 110 },
-      { day: "Fri", price: 105 },
-      { day: "Sat", price: 115 },
-      { day: "Sun", price: 110 }
-    ]
-  }
-};
-
 function MarketDetails() {
   const { id } = useParams();
-
-  const market = marketData[id];
-
+  const [market, setMarket] = useState(null);
+  const [commodityCards, setCommodityCards] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] =
-    useState("All Categories");
+  const [selectedCategory, setSelectedCategory] = useState("All Categories");
 
-  if (!market) {
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      apiFetch(`${API_BASE_URL}/api/markets/markets/${id}/`),
+      fetchApprovedReports({ marketId: id }),
+      fetchCommodities(),
+    ])
+      .then(async ([marketResponse, reports, commodityRows]) => {
+        const marketData = await marketResponse.json().catch(() => null);
+
+        if (!marketResponse.ok) {
+          throw new Error(
+            marketResponse.status === 404
+              ? "Market not found."
+              : marketData?.detail ||
+                `Could not load the market (${marketResponse.status}).`
+          );
+        }
+
+        if (cancelled) return;
+
+        const images = new Map(
+          commodityRows.map((item) => [item.id, item.image || ""])
+        );
+
+        setCommodityCards(
+          buildLatestPrices(reports).map((row) => ({
+            id: String(row.commodityId),
+            name: row.commodity,
+            category: row.category,
+            image: images.get(row.commodityId) || "",
+            price: row.price,
+            unit: row.unit,
+            date: row.date,
+          }))
+        );
+
+        setHistory(buildPriceHistory(reports));
+
+        const county = marketData.county || "Kilifi";
+
+        setMarket({
+          ...marketData,
+          town: marketData.location,
+          county: county.includes("County") ? county : `${county} County`,
+          locationDescription: `Located in ${marketData.location}, ${county} County, Kenya.`,
+          image: marketData.image || "/images/grocery.png",
+        });
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
     return (
       <div className="market-details-not-found">
         <FaStore />
-        <h2>Market not found</h2>
-        <p>We could not find the market you are looking for.</p>
-        <Link to="/markets/${market.id}">Back to Markets</Link>
+        <h2>Loading market…</h2>
+        <p>Fetching the latest market and price information.</p>
+        <Link to="/market">Back to Markets</Link>
       </div>
     );
   }
 
-  const filteredCommodities = market.commodities.filter(
-    (item) => {
-      const matchesSearch = item.name
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
+  if (error || !market) {
+    return (
+      <div className="market-details-not-found">
+        <FaStore />
+        <h2>{error || "Market not found"}</h2>
+        <p>We could not find the market you are looking for.</p>
+        <Link to="/market">Back to Markets</Link>
+      </div>
+    );
+  }
 
-      const matchesCategory =
-        selectedCategory === "All Categories" ||
-        item.category === selectedCategory;
+  const filteredCommodities = commodityCards.filter((item) => {
+    const matchesSearch = item.name
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
 
-      return matchesSearch && matchesCategory;
-    }
-  );
+    const matchesCategory =
+      selectedCategory === "All Categories" ||
+      item.category === selectedCategory;
+
+    return matchesSearch && matchesCategory;
+  });
 
   const categories = [
     "All Categories",
-    ...new Set(market.commodities.map((item) => item.category))
+    ...new Set(commodityCards.map((item) => item.category)),
   ];
 
-  const averagePrice =
-    market.commodities.reduce(
-      (total, item) => total + item.price,
-      0
-    ) / market.commodities.length;
+  const averagePrice = commodityCards.length
+    ? commodityCards.reduce((total, item) => total + item.price, 0) /
+      commodityCards.length
+    : 0;
 
   return (
     <div className="market-details-page">
@@ -445,7 +173,7 @@ function MarketDetails() {
 
             <div className="md-hero-content">
 
-              <Link to="/markets/${market.id}" className="md-back-link">
+              <Link to="/market" className="md-back-link">
                 <FaArrowLeft /> Back to Markets
               </Link>
 
@@ -521,8 +249,8 @@ function MarketDetails() {
                   <FaShoppingBasket />
                 </div>
                 <span>Listed commodities</span>
-                <h3>{market.commodities.length}</h3>
-                <small>With sample price records</small>
+                <h3>{commodityCards.length}</h3>
+                <small>From approved price reports</small>
               </div>
 
               <div className="md-stat-card">
@@ -673,25 +401,30 @@ function MarketDetails() {
               <div>
                 <h2>Price Trends</h2>
                 <p>
-                  Example trend for tomatoes at {market.name}.
+                  Average approved prices reported at {market.name}.
                 </p>
               </div>
 
               <span className="md-trend-period">
-                Sample 7-day view
+                Last 7 days
               </span>
             </div>
 
             <div className="md-chart-container">
+              {history.length === 0 ? (
+                <p className="price-chart-empty">
+                  No approved price reports are available for this market yet.
+                </p>
+              ) : (
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={market.history}>
+                <LineChart data={history}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="day" />
                   <YAxis />
                   <Tooltip
                     formatter={(value) => [
                       `KSh ${value}`,
-                      "Tomato price"
+                      "Average price"
                     ]}
                   />
                   <Line
@@ -704,6 +437,7 @@ function MarketDetails() {
                   />
                 </LineChart>
               </ResponsiveContainer>
+            )}
             </div>
 
           </section>
@@ -735,8 +469,8 @@ function MarketDetails() {
             <strong>About these prices:</strong> Price information
             should be based on approved community reports. Always
             check the observation date before making shopping
-            decisions. The figures currently shown are demonstration
-            data, not verified market prices.
+            decisions. The figures shown come from approved community
+            price reports.
           </div>
 
         </div>

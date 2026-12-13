@@ -99,6 +99,16 @@ class AnalyticsAdditionsTests(APITestCase):
         )
         self.assertEqual(row['average_price'], 80.0)
 
+    def test_public_stats_are_available_without_authentication(self):
+
+        response = self.client.get('/api/analytics/public/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['total_commodities'], 1)
+        self.assertEqual(response.data['total_markets'], 1)
+        self.assertEqual(response.data['approved_reports'], 1)
+        self.assertEqual(response.data['recent_reports'], 1)
+
     def test_non_staff_cannot_read_analytics(self):
 
         self.client.force_authenticate(user=self.contributor)

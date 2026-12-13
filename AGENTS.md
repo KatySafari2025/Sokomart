@@ -91,14 +91,19 @@ Root routes are in `backend/Soko/Soko/urls.py`; each app uses DRF routers unless
 | `PATCH /api/accounts/notifications/mark-all-read/` | Mark all read |
 | `CRUD /api/commodities/categories/` | Public read; admin write |
 | `CRUD /api/commodities/items/` | Commodities; public read, admin write |
+| `GET /api/commodities/items/popular/` | Public: top active commodities ranked by approved report count (`limit`, default 6). |
 | `CRUD /api/markets/markets/` | Markets; public read, admin write. Note the doubled prefix. `/api/markets/` is only the router root. |
 | `CRUD /api/price-reports/reports/` | Role-scoped reports; contributors create |
 | `GET /api/price-reports/reports/mine/` | Contributor's own reports with `search`, `status`, `category`, `ordering`, `page`, `page_size`; returns summary counts. `page_size=0` returns all matching rows (CSV export). |
+| `GET /api/price-reports/reports/` | Paginated report list (`page`, `page_size`); filters: `status`, `category`, `market`, `commodity`, `search`, `date`. |
+| `GET /api/accounts/admin/users/` | Staff-only paginated user directory with contribution counts; filters `search`, `user_type`, `status`. PATCH updates profile fields, role and active state. |
+| `GET /api/accounts/admin/notifications/` | Staff-only paginated notification centre with `summary`; filters `search`, `notification_type`, `is_read`, `date`. POST sends to `ALL` / `SHOPPER` / `CONTRIBUTOR` / `USER` audiences (inactive accounts excluded from broadcasts). |
 | `GET /api/price-reports/reports/{id}/` | Retrieve includes `latest_review` and nested `images` for the contributor report-details page |
 | `POST /api/price-reports/reports/{id}/review/` | Admin approves/rejects; creates a `ReportReview` and a notification |
 | `GET /api/price-reports/reviews/` | Read-only review history |
 | `CRUD /api/price-reports/images/` | Report-image records; contributors create |
 | `GET /api/analytics/overview/` | Admin dashboard totals |
+| `GET /api/analytics/public/` | Public counters for the shopper home page: active commodities/markets, approved reports, last-7-day reports. |
 | `GET /api/analytics/users/` | Admin user statistics |
 | `GET /api/analytics/reports/` | Admin report statistics/rates |
 | `GET /api/analytics/commodities/` | Admin commodity/category statistics |
@@ -127,7 +132,7 @@ Root routes are in `backend/Soko/Soko/urls.py`; each app uses DRF routers unless
 - `Commodity.image` and `Market.image` use `ImageField`.
 - `ReportImage.image` is uploaded to `price_reports/` and is the evidence mechanism.
 - Report images accept normal DRF multipart fields: `report` and `image`.
-- The contributor submit form validates image type and a 5 MB limit, but currently **does not POST the image**. It only shows the filename in the success summary. If wiring uploads, submit the report first, then POST `FormData` to `/api/price-reports/images/`.
+- The contributor submit form validates image type and a 5 MB limit, then uploads the photo after the report is created: `POST FormData` (`report`, `image`) to `/api/price-reports/images/`. If the upload fails the report is kept and the success screen shows a photo warning.
 
 ## Frontend architecture
 
@@ -160,7 +165,7 @@ Root routes are in `backend/Soko/Soko/urls.py`; each app uses DRF routers unless
 | `/admin/notifications` | Notifications |
 | `/admin/analytics` | Analytics |
 
-Known routing gaps: many links point to `/contributor/profile`, which is not routed; `/login` is aliased to the login page. `administrator/layout/adminlayout.jsx` exists but is not used; admin pages each build their own layout.
+Known routing gaps: `/login` is an alias of `/`. The administrator workspace uses the shared `administrator/layout/AdminShell.jsx` shell (sidebar, topbar, live pending badge, logout); `AdminPagination` is the shared list control.
 
 ### API requests and auth headers
 
@@ -173,23 +178,26 @@ Known routing gaps: many links point to `/contributor/profile`, which is not rou
   - Does not redirect automatically.
 - Login stores tokens, fetches `/api/accounts/profile/`, then redirects by role: staff → `/admin/dashboard`, `CONTRIBUTOR` → `/contributor/dashboard`, `SHOPPER` → `/home`.
 - Use `apiFetch` for authenticated calls. Login and register intentionally use raw `fetch`.
+- Administrator pages import `apiFetch` from `pages/administrator/adminApi.js`, which ends the session on a 403. `AdminRoute` revalidates the staff profile on navigation, window focus and cross-tab token changes, and provides the verified profile to `AdminShell` via `AdminSessionContext`.
 
 ### State and styling
 
 - No Redux, Zustand, React Query, or Context. Pages use local `useState`, `useEffect`, `useMemo`, and `localStorage`.
-- Styling is plain CSS, co-located with pages and imported directly (e.g. `./dashboard.css`, `../styles/admin.css`).
+- Styling is plain CSS, co-located with pages and imported directly (e.g. `./dashboard.css`, `../layout/AdminShell.css`).
 - Global styles: `src/index.css` owns the reset and the `--sk-*` theme tokens (palette, font, gutter, radius, shadow); page CSS consumes those tokens rather than defining new palettes. `src/App.css` is leftover Vite starter CSS and is no longer imported.
-- Admin shared layout/components: `pages/administrator/{layout,components,styles}`.
+- Admin shared layout/components: `pages/administrator/layout/AdminShell.jsx`, `pages/administrator/components/AdminPagination.jsx`.
 - Responsive rules live in the page CSS files. No Tailwind, CSS modules, or styled-components.
 - Icons come from `react-icons/fa`; charts use `recharts` in shopper pages.
 
 ### Current data wiring
 
-- Real backend calls exist only in `contributor/myreports.jsx`, `contributor/reportdetails.jsx` and `contributor/submitprice.jsx`.
+- Contributor pages use the backend: `myreports.jsx`, `reportdetails.jsx`, `submitprice.jsx` and `dashboard.jsx`.
   - `myreports.jsx` uses `GET /api/price-reports/reports/mine/`; the search/status/category/sort filters and pagination are server-side (`page_size=5`), and CSV export requests `page_size=0`.
-  - `reportdetails.jsx` uses `GET /api/price-reports/reports/{id}/` (which now includes `latest_review` and `images`).
-- Admin pages and shopper pages currently use local/demo arrays; do not assume their buttons persist data.
-- `contributor/dashboard.jsx` still uses demo data.
+  - `reportdetails.jsx` uses `GET /api/price-reports/reports/{id}/` (which includes `latest_review` and `images`).
+  - `dashboard.jsx` uses `mine` (preview plus all rows for its chart) and loads the profile for the greeting.
+  - Administrator dashboard actions post to `/api/price-reports/reports/{id}/review/`.
+- All administrator pages use real APIs (dashboard, users, categories, commodities, markets, price reports, report images, review history, notifications, analytics). Users, notifications, reports, images and reviews use paginated responses with server-side filters.
+- Shopper pages use the API: `market.jsx`, `marketdetails.jsx`, `explore.jsx`, `commodity.jsx` and `prices.jsx` read markets, commodities and approved reports (via `pages/user/marketData.js`); the home page uses the API for its market cards, popular-grocery cards and stat counters. The old `src/data/commodities.js` demo dataset has been removed.
 
 ## Commands
 
@@ -212,6 +220,9 @@ backend/new/bin/python backend/Soko/manage.py makemigrations --check --dry-run
 # Tests
 backend/new/bin/python backend/Soko/manage.py test
 
+# Tests without MySQL privileges (SQLite; canonical suite still runs on MySQL)
+cd backend/Soko && DJANGO_SETTINGS_MODULE=Soko.settings_test ../new/bin/python manage.py test
+
 # Development server (http://127.0.0.1:8000)
 backend/new/bin/python backend/Soko/manage.py runserver
 ```
@@ -224,7 +235,9 @@ cd backend/Soko
 python manage.py runserver
 ```
 
-Requirements: MySQL must be running and all `.env` keys must be set. `manage.py test` currently discovers only empty test stubs in each app. Add DRF `APITestCase` tests to each app's `tests.py`.
+Requirements: MySQL must be running and all `.env` keys must be set. The suite currently holds 56 DRF `APITestCase` tests. Prefer `DJANGO_SETTINGS_MODULE=Soko.settings_test` (SQLite) on machines where the MySQL user cannot create the `test_sokomart_db` database; MySQL remains the canonical environment.
+
+MySQL timezone tables: monthly analytics normally use `TruncMonth`. If the server has no timezone tables loaded, `CONVERT_TZ` fails; the analytics endpoints fall back to Python grouping automatically. Loading the tables (`mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root mysql`) restores the faster SQL path.
 
 ### Frontend
 

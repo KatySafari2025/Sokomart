@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useContext, useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import SiteFooter from "../../../components/SiteFooter";
 import { API_BASE_URL, apiFetch, toList } from "../adminApi";
+import { AdminSessionContext } from "../AdminSessionContext";
 import useAdminLogout from "../useAdminLogout";
 import "./AdminShell.css";
 
@@ -52,7 +53,9 @@ function AdminShell({
   children,
 }) {
   const handleLogout = useAdminLogout();
-  const [adminName, setAdminName] = useState("Administrator");
+  const { profile } = useContext(AdminSessionContext);
+  const adminName =
+    profile?.full_name || profile?.username || "Administrator";
   const [pendingCount, setPendingCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -64,21 +67,14 @@ function AdminShell({
         apiFetch(`${API_BASE_URL}/api/analytics/overview/`)
           .then((response) => (response.ok ? response.json() : null))
           .catch(() => null),
-        apiFetch(`${API_BASE_URL}/api/accounts/profile/`)
-          .then((response) => (response.ok ? response.json() : null))
-          .catch(() => null),
         apiFetch(`${API_BASE_URL}/api/accounts/notifications/`)
           .then((response) => (response.ok ? response.json() : null))
           .catch(() => null),
-      ]).then(([overview, profile, notifications]) => {
+      ]).then(([overview, notifications]) => {
         if (cancelled) return;
 
         if (overview) {
           setPendingCount(overview.pending_reports ?? 0);
-        }
-
-        if (profile) {
-          setAdminName(profile.full_name || profile.username || "Administrator");
         }
 
         const rows = toList(notifications);

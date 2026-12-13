@@ -1,44 +1,99 @@
 
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "./components/navbar";
 import SiteFooter from "../../components/SiteFooter";
-import { commodities } from "../../data/commodities";
+import { fetchMarkets } from "./marketData";
+import { API_BASE_URL, apiFetch } from "../api";
 import "./home.css";
 
 function Home() {
   const [search, setSearch] = useState("");
 
-  const markets = [
-    {
-      id: "1",
-      name: "Kilifi Market",
-      location: "Kilifi Town",
-      image: "/images/kilifi_market.png",
-      description: "Explore fresh produce and everyday essentials."
-    },
-    {
-      id: "2",
-      name: "Mnarani Market",
-      location: "Mnarani",
-      image: "/images/Mnarani_market.png",
-      description: "Discover grocery options around Mnarani."
-    },
-    {
-      id: "3",
-      name: "Charo Wa Mae Market",
-      location: "Charo Wa Mae",
-      image: "/images/Charowamae_market.png",
-      description: "Compare locally reported grocery prices."
-    },
-    {
-      id: "4",
-      name: "Tezo Market",
-      location: "Tezo",
-      image: "/images/Tezo_market.png",
-      description: "Find everyday shopping essentials."
-    }
-  ];
+  const [markets, setMarkets] = useState([]);
+  const [marketsError, setMarketsError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchMarkets()
+      .then((rows) => {
+        if (cancelled) return;
+
+        setMarkets(
+          rows.map((market) => ({
+            id: market.id,
+            name: market.name,
+            location: market.location,
+            image: market.image || "/images/grocery.png",
+            description:
+              market.description ||
+              "Explore grocery prices reported by the local community.",
+          }))
+        );
+      })
+      .catch((err) => {
+        if (!cancelled) setMarketsError(err.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [popularGroceries, setPopularGroceries] = useState([]);
+  const [groceriesError, setGroceriesError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    apiFetch(`${API_BASE_URL}/api/commodities/items/popular/`)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Unable to load popular groceries.");
+        }
+
+        return response.json();
+      })
+      .then((rows) => {
+        if (cancelled) return;
+
+        setPopularGroceries(
+          (Array.isArray(rows) ? rows : rows?.results || []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            category: item.category_name,
+            image: item.image || "/images/grocery.png",
+          }))
+        );
+      })
+      .catch((err) => {
+        if (!cancelled) setGroceriesError(err.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    apiFetch(`${API_BASE_URL}/api/analytics/public/`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setStats(data);
+      })
+      .catch(() => {
+        // The hero counters fall back to dashes.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -147,7 +202,7 @@ function Home() {
         <div className="stat-item">
           <span className="stat-icon">🥕</span>
           <div>
-            <h2>9+</h2>
+            <h2>{stats?.total_commodities ?? "—"}</h2>
             <p>Groceries to explore</p>
           </div>
         </div>
@@ -155,7 +210,7 @@ function Home() {
         <div className="stat-item">
           <span className="stat-icon">🏪</span>
           <div>
-            <h2>4</h2>
+            <h2>{stats?.total_markets ?? "—"}</h2>
             <p>Local markets</p>
           </div>
         </div>
@@ -163,7 +218,7 @@ function Home() {
         <div className="stat-item">
           <span className="stat-icon">📊</span>
           <div>
-            <h2>--</h2>
+            <h2>{stats?.approved_reports ?? "—"}</h2>
             <p>Community reports</p>
           </div>
         </div>
@@ -171,7 +226,7 @@ function Home() {
         <div className="stat-item">
           <span className="stat-icon">🕒</span>
           <div>
-            <h2>--</h2>
+            <h2>{stats?.recent_reports ?? "—"}</h2>
             <p>Recent price updates</p>
           </div>
         </div>
@@ -198,9 +253,15 @@ function Home() {
 
         <div className="grocery-grid">
 
-          {commodities.map((item) => (
+          {popularGroceries.length === 0 && (
+            <p className="market-loading">
+              {groceriesError || "Loading popular groceries…"}
+            </p>
+          )}
+
+          {popularGroceries.map((item) => (
             <Link
-              to={`/commodity/${item.id}`}
+              to={`/prices?commodity=${encodeURIComponent(item.name)}`}
               className="grocery-card"
               key={item.id}
             >
@@ -248,6 +309,12 @@ function Home() {
         </div>
 
         <div className="market-grid">
+
+          {markets.length === 0 && (
+            <p className="market-loading">
+              {marketsError || "Loading markets…"}
+            </p>
+          )}
 
           {markets.map((market, index) => (
             <Link
